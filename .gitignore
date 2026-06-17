@@ -1,0 +1,10 @@
+/.metadata/
+.metadata/
+Debug/
+Release/
+build/
+.settings/
+*.launch
+*.log
+.DS_Store
+Thumbs.db
