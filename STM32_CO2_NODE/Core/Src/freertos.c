@@ -26,7 +26,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "queue.h"
-#include "co2_data.hpp"
+
+#include "../../App/Models/co2_data.hpp"
 
 /* USER CODE END Includes */
 
