@@ -25,6 +25,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "queue.h"
+#include "co2_data.hpp"
 
 /* USER CODE END Includes */
 
@@ -45,20 +47,29 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
+QueueHandle_t sdQueue;
+QueueHandle_t canQueue;
 
 /* USER CODE END Variables */
-/* Definitions for defaultTask */
-osThreadId_t defaultTaskHandle;
-const osThreadAttr_t defaultTask_attributes = {
-  .name = "defaultTask",
+/* Definitions for CO2Task */
+osThreadId_t CO2TaskHandle;
+const osThreadAttr_t CO2Task_attributes = {
+  .name = "CO2Task",
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for defaultTask01 */
-osThreadId_t defaultTask01Handle;
-const osThreadAttr_t defaultTask01_attributes = {
-  .name = "defaultTask01",
-  .stack_size = 512 * 4,
+/* Definitions for SDTask */
+osThreadId_t SDTaskHandle;
+const osThreadAttr_t SDTask_attributes = {
+  .name = "SDTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for CANTask */
+osThreadId_t CANTaskHandle;
+const osThreadAttr_t CANTask_attributes = {
+  .name = "CANTask",
+  .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 
@@ -67,8 +78,9 @@ const osThreadAttr_t defaultTask01_attributes = {
 
 /* USER CODE END FunctionPrototypes */
 
-void StartDefaultTask(void *argument);
-void StartTask02(void *argument);
+void StartCO2Task(void *argument);
+void StartSDTask(void *argument);
+void StartCANTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -95,15 +107,21 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE END RTOS_TIMERS */
 
   /* USER CODE BEGIN RTOS_QUEUES */
+sdQueue = xQueueCreate(10, sizeof(CO2Data));
+canQueue = xQueueCreate(10, sizeof(CO2Data));
+
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
 
   /* Create the thread(s) */
-  /* creation of defaultTask */
-  defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
+  /* creation of CO2Task */
+  CO2TaskHandle = osThreadNew(StartCO2Task, NULL, &CO2Task_attributes);
 
-  /* creation of defaultTask01 */
-  defaultTask01Handle = osThreadNew(StartTask02, NULL, &defaultTask01_attributes);
+  /* creation of SDTask */
+  SDTaskHandle = osThreadNew(StartSDTask, NULL, &SDTask_attributes);
+
+  /* creation of CANTask */
+  CANTaskHandle = osThreadNew(StartCANTask, NULL, &CANTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -115,40 +133,58 @@ void MX_FREERTOS_Init(void) {
 
 }
 
-/* USER CODE BEGIN Header_StartDefaultTask */
+/* USER CODE BEGIN Header_StartCO2Task */
 /**
-  * @brief  Function implementing the defaultTask thread.
+  * @brief  Function implementing the CO2Task thread.
   * @param  argument: Not used
   * @retval None
   */
-/* USER CODE END Header_StartDefaultTask */
-void StartDefaultTask(void *argument)
+/* USER CODE END Header_StartCO2Task */
+void StartCO2Task(void *argument)
 {
-  /* USER CODE BEGIN StartDefaultTask */
+  /* USER CODE BEGIN StartCO2Task */
   /* Infinite loop */
   for(;;)
   {
     osDelay(1);
   }
-  /* USER CODE END StartDefaultTask */
+  /* USER CODE END StartCO2Task */
 }
 
-/* USER CODE BEGIN Header_StartTask02 */
+/* USER CODE BEGIN Header_StartSDTask */
 /**
-* @brief Function implementing the defaultTask01 thread.
+* @brief Function implementing the SDTask thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_StartTask02 */
-void StartTask02(void *argument)
+/* USER CODE END Header_StartSDTask */
+void StartSDTask(void *argument)
 {
-  /* USER CODE BEGIN StartTask02 */
+  /* USER CODE BEGIN StartSDTask */
   /* Infinite loop */
   for(;;)
   {
     osDelay(1);
   }
-  /* USER CODE END StartTask02 */
+  /* USER CODE END StartSDTask */
+}
+
+/* USER CODE BEGIN Header_StartCANTask */
+/**
+* @brief Function implementing the CANTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartCANTask */
+void StartCANTask(void *argument)
+{
+  /* USER CODE BEGIN StartCANTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartCANTask */
 }
 
 /* Private application code --------------------------------------------------*/
