@@ -25,10 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "queues.hpp"
-#include "co2_data.hpp"
-#include "co2_task.hpp"
-#include "sd_task.hpp"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -106,14 +103,6 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE END RTOS_TIMERS */
 
   /* USER CODE BEGIN RTOS_QUEUES */
-g_sdQueue = xQueueCreate(10, sizeof(CO2Data));
-g_canQueue = xQueueCreate(10, sizeof(CO2Data));
-
-if (g_sdQueue == NULL || g_canQueue == NULL)
-{
-	Error_Handler();
-}
-
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
 
@@ -166,7 +155,10 @@ void StartSDTask(void *argument)
 {
   /* USER CODE BEGIN StartSDTask */
   /* Infinite loop */
-	SDTask_Run();
+  for(;;)
+  {
+    osDelay(1);
+  }
   /* USER CODE END StartSDTask */
 }
 

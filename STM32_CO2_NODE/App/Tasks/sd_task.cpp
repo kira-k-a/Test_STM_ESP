@@ -1,27 +1,18 @@
-#include "sd_task.hpp"
-
-#include "queues.hpp"
-#include "co2_data.hpp"
 #include "sdcard.hpp"
+#include <cstdio>
 
-static SDCard sd;
+bool SDCardLogger::init() {
+    return (f_mount(&fs, "", 1) == FR_OK);
+}
 
-void SDTask_Run()
-{
-    sd.Init();
+bool SDCardLogger::write(const std::string &line) {
+    if (f_open(&file, "co2_log.txt", FA_OPEN_APPEND | FA_WRITE) != FR_OK)
+        return false;
 
-    CO2Data data;
+    UINT bw;
+    f_write(&file, line.c_str(), line.size(), &bw);
+    f_write(&file, "\r\n", 2, &bw);
+    f_close(&file);
 
-    for (;;)
-    {
-        if (xQueueReceive(
-                g_sdQueue,
-                &data,
-                portMAX_DELAY))
-        {
-            sd.AppendCO2(
-                data.timestamp,
-                data.ppm);
-        }
-    }
+    return true;
 }

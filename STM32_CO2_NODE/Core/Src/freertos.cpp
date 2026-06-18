@@ -1,195 +1,107 @@
-/* USER CODE BEGIN Header */
-/**
-  ******************************************************************************
-  * File Name          : freertos.c
-  * Description        : Code for freertos applications
-  ******************************************************************************
-  * @attention
-  *
-  * Copyright (c) 2026 STMicroelectronics.
-  * All rights reserved.
-  *
-  * This software is licensed under terms that can be found in the LICENSE file
-  * in the root directory of this software component.
-  * If no LICENSE file comes with this software, it is provided AS-IS.
-  *
-  ******************************************************************************
-  */
-/* USER CODE END Header */
-
 /* Includes ------------------------------------------------------------------*/
 #include "FreeRTOS.h"
 #include "task.h"
-#include "main.h"
 #include "cmsis_os.h"
+#include "main.h"
 
-/* Private includes ----------------------------------------------------------*/
+#include "queue.h"
+
 /* USER CODE BEGIN Includes */
-#include "queues.hpp"
 #include "co2_data.hpp"
+#include "queues.hpp"
 #include "co2_task.hpp"
 #include "sd_task.hpp"
 /* USER CODE END Includes */
 
-/* Private typedef -----------------------------------------------------------*/
-/* USER CODE BEGIN PTD */
-
-/* USER CODE END PTD */
-
-/* Private define ------------------------------------------------------------*/
-/* USER CODE BEGIN PD */
-
-/* USER CODE END PD */
-
-/* Private macro -------------------------------------------------------------*/
-/* USER CODE BEGIN PM */
-
-/* USER CODE END PM */
-
 /* Private variables ---------------------------------------------------------*/
-/* USER CODE BEGIN Variables */
 
-/* USER CODE END Variables */
-/* Definitions for CO2Task */
+/* Queue handles */
+QueueHandle_t g_sdQueue = NULL;
+QueueHandle_t g_canQueue = NULL;
+
+/* Task handles */
 osThreadId_t CO2TaskHandle;
-const osThreadAttr_t CO2Task_attributes = {
-  .name = "CO2Task",
-  .stack_size = 128 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
-};
-/* Definitions for SDTask */
 osThreadId_t SDTaskHandle;
-const osThreadAttr_t SDTask_attributes = {
-  .name = "SDTask",
+osThreadId_t CANTaskHandle;
+
+/* Task attributes */
+const osThreadAttr_t CO2Task_attributes =
+{
+  .name = "CO2Task",
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for CANTask */
-osThreadId_t CANTaskHandle;
-const osThreadAttr_t CANTask_attributes = {
-  .name = "CANTask",
-  .stack_size = 128 * 4,
+
+const osThreadAttr_t SDTask_attributes =
+{
+  .name = "SDTask",
+  .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 
-/* Private function prototypes -----------------------------------------------*/
-/* USER CODE BEGIN FunctionPrototypes */
+const osThreadAttr_t CANTask_attributes =
+{
+  .name = "CANTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
 
-/* USER CODE END FunctionPrototypes */
-
+/* Function prototypes */
 void StartCO2Task(void *argument);
 void StartSDTask(void *argument);
 void StartCANTask(void *argument);
 
-void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
-
-/**
-  * @brief  FreeRTOS initialization
-  * @param  None
-  * @retval None
-  */
-void MX_FREERTOS_Init(void) {
-  /* USER CODE BEGIN Init */
-
-  /* USER CODE END Init */
-
-  /* USER CODE BEGIN RTOS_MUTEX */
-  /* add mutexes, ... */
-  /* USER CODE END RTOS_MUTEX */
-
-  /* USER CODE BEGIN RTOS_SEMAPHORES */
-  /* add semaphores, ... */
-  /* USER CODE END RTOS_SEMAPHORES */
-
-  /* USER CODE BEGIN RTOS_TIMERS */
-  /* start timers, add new ones, ... */
-  /* USER CODE END RTOS_TIMERS */
-
-  /* USER CODE BEGIN RTOS_QUEUES */
-g_sdQueue = xQueueCreate(10, sizeof(CO2Data));
-g_canQueue = xQueueCreate(10, sizeof(CO2Data));
-
-if (g_sdQueue == NULL || g_canQueue == NULL)
+/* FreeRTOS init ------------------------------------------------------------*/
+void MX_FREERTOS_Init(void)
 {
-	Error_Handler();
-}
+  /* Create queues */
+  g_sdQueue  = xQueueCreate(10, sizeof(CO2Data));
+  g_canQueue = xQueueCreate(10, sizeof(CO2Data));
 
-  /* add queues, ... */
-  /* USER CODE END RTOS_QUEUES */
+  if (g_sdQueue == NULL || g_canQueue == NULL)
+  {
+    Error_Handler();
+  }
 
-  /* Create the thread(s) */
-  /* creation of CO2Task */
+  /* Create tasks */
   CO2TaskHandle = osThreadNew(StartCO2Task, NULL, &CO2Task_attributes);
-
-  /* creation of SDTask */
-  SDTaskHandle = osThreadNew(StartSDTask, NULL, &SDTask_attributes);
-
-  /* creation of CANTask */
+  SDTaskHandle  = osThreadNew(StartSDTask,  NULL, &SDTask_attributes);
   CANTaskHandle = osThreadNew(StartCANTask, NULL, &CANTask_attributes);
-
-  /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
-  /* USER CODE END RTOS_THREADS */
-
-  /* USER CODE BEGIN RTOS_EVENTS */
-  /* add events, ... */
-  /* USER CODE END RTOS_EVENTS */
-
 }
 
-/* USER CODE BEGIN Header_StartCO2Task */
-/**
-  * @brief  Function implementing the CO2Task thread.
-  * @param  argument: Not used
-  * @retval None
-  */
-/* USER CODE END Header_StartCO2Task */
+/* ---------------- TASKS --------------------------------------------------*/
+
 void StartCO2Task(void *argument)
 {
-  /* USER CODE BEGIN StartCO2Task */
-  /* Infinite loop */
-  for(;;)
+  (void)argument;
+
+  for (;;)
   {
-    osDelay(1);
+    CO2Task_RunOnce();
+    osDelay(1000);
   }
-  /* USER CODE END StartCO2Task */
 }
 
-/* USER CODE BEGIN Header_StartSDTask */
-/**
-* @brief Function implementing the SDTask thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_StartSDTask */
+/* SD Task */
 void StartSDTask(void *argument)
 {
-  /* USER CODE BEGIN StartSDTask */
-  /* Infinite loop */
-	SDTask_Run();
-  /* USER CODE END StartSDTask */
+  (void)argument;
+
+  for (;;)
+  {
+    SDTask_RunOnce();
+    osDelay(10);
+  }
 }
 
-/* USER CODE BEGIN Header_StartCANTask */
-/**
-* @brief Function implementing the CANTask thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_StartCANTask */
+/* CAN Task */
 void StartCANTask(void *argument)
 {
-  /* USER CODE BEGIN StartCANTask */
-  /* Infinite loop */
-  for(;;)
+  (void)argument;
+
+  for (;;)
   {
-    osDelay(1);
+    /* example placeholder */
+    osDelay(10);
   }
-  /* USER CODE END StartCANTask */
 }
-
-/* Private application code --------------------------------------------------*/
-/* USER CODE BEGIN Application */
-
-/* USER CODE END Application */
-
