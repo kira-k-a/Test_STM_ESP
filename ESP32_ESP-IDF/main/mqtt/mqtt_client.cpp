@@ -1,5 +1,5 @@
 #include "mqtt_client.hpp"
-
+#include <string.h>
 #include "mqtt_client.h"
 #include "esp_log.h"
 

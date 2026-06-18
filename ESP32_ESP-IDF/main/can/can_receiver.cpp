@@ -1,6 +1,6 @@
 #include "can_receiver.hpp"
-
 #include "driver/twai.h"
+#include <string.h>
 
 void CANReceiver::Init()
 {
