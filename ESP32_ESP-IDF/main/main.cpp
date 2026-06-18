@@ -2,6 +2,11 @@
 #include "mqtt_client.hpp"
 #include "can_receiver.hpp"
 
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+extern void CANTask(void*);
+
 extern "C" void app_main()
 {
     WifiManager::Init();
@@ -12,12 +17,5 @@ extern "C" void app_main()
 
     CANReceiver::Init();
 
-    xTaskCreate(
-        CANTask,
-        "CAN",
-        4096,
-        nullptr,
-        5,
-        nullptr
-    );
+    xTaskCreate(CANTask, "CANTask", 4096, nullptr, 5, nullptr);
 }
