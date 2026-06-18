@@ -11,6 +11,7 @@
 #include "queues.hpp"
 #include "co2_task.hpp"
 #include "sd_task.hpp"
+#include "can_task.hpp"
 /* USER CODE END Includes */
 
 /* Private variables ---------------------------------------------------------*/
@@ -97,11 +98,10 @@ void StartSDTask(void *argument)
 /* CAN Task */
 void StartCANTask(void *argument)
 {
-  (void)argument;
+    (void)argument;
 
-  for (;;)
-  {
-    /* example placeholder */
-    osDelay(10);
-  }
+    for(;;)
+    {
+        CANTask_RunOnce();
+    }
 }

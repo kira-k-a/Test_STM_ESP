@@ -1,26 +1,35 @@
 #include "co2_task.hpp"
+
 #include "mhz19c.hpp"
-#include "queues.hpp"
 #include "co2_data.hpp"
+#include "queues.hpp"
 
-extern MHZ19C sensor;
+extern "C"
+{
+#include "usart.h"
+#include "main.h"
+}
 
-void CO2Task_Run() {
-    uint16_t ppm;
+extern UART_HandleTypeDef huart1;
 
-    while (1) {
-        sensor.requestCO2();
-        HAL_Delay(100);
+static MHZ19C sensor(&huart1);
 
-        if (sensor.readCO2(ppm)) {
-            CO2Data data;
-            data.ppm = ppm;
-            data.timestamp = HAL_GetTick();
+void CO2Task_RunOnce()
+{
+    CO2Data data;
 
+    if(sensor.ReadCO2(data.ppm))
+    {
+        data.timestamp = HAL_GetTick();
+
+        if(g_sdQueue != nullptr)
+        {
             xQueueSend(g_sdQueue, &data, 0);
-            xQueueSend(g_canQueue, &data, 0);
         }
 
-        osDelay(1000);
+        if(g_canQueue != nullptr)
+        {
+            xQueueSend(g_canQueue, &data, 0);
+        }
     }
 }
