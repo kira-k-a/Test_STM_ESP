@@ -9,3 +9,5 @@ build/
 .DS_Store
 Thumbs.db
 .idea
+/ESP32_ESP-IDF/.vscode
+/ESP32_ESP-IDF/.devcontainer
