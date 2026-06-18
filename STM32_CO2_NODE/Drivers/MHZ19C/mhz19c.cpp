@@ -3,6 +3,8 @@
 MHZ19C::MHZ19C(UART_HandleTypeDef* huart)
     : uart(huart)
 {
+	rxDoneSem = xSemaphoreCreateBinary();
+
     BuildReadFrame();
 }
 
@@ -33,22 +35,11 @@ uint8_t MHZ19C::Checksum(uint8_t* data)
 
 bool MHZ19C::ReadCO2(uint16_t& ppm)
 {
-    if(HAL_UART_Transmit(
-            uart,
-            txFrame,
-            9,
-            100)
-       != HAL_OK)
-    {
-        return false;
-    }
+    HAL_UART_Transmit(uart, txFrame, 9, 100);
 
-    if(HAL_UART_Receive(
-            uart,
-            rxFrame,
-            9,
-            100)
-       != HAL_OK)
+    HAL_UART_Receive_DMA(uart, rxFrame, 9);
+
+    if(xSemaphoreTake(rxDoneSem, pdMS_TO_TICKS(200)) != pdTRUE)
     {
         return false;
     }
@@ -58,9 +49,7 @@ bool MHZ19C::ReadCO2(uint16_t& ppm)
         return false;
     }
 
-    ppm =
-        (rxFrame[2] << 8) |
-        rxFrame[3];
+    ppm = (rxFrame[2] << 8) | rxFrame[3];
 
     return true;
 }
@@ -82,10 +71,5 @@ void MHZ19C::CalibrateZero()
 
     cmd[8] = Checksum(cmd);
 
-    HAL_UART_Transmit(
-        uart,
-        cmd,
-        9,
-        100
-    );
+    HAL_UART_Transmit(uart, cmd, 9, 100);
 }

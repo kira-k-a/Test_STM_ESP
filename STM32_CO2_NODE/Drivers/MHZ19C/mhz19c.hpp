@@ -1,7 +1,8 @@
 #pragma once
 
 #include "stm32f1xx_hal.h"
-
+#include "FreeRTOS.h"
+#include "semphr.h"
 #include <cstdint>
 
 class MHZ19C
@@ -14,12 +15,19 @@ public:
 
     void CalibrateZero();
 
+    SemaphoreHandle_t GetRxSemaphore()
+    {
+        return rxDoneSem;
+    }
+
 private:
 
     UART_HandleTypeDef* uart;
 
     uint8_t txFrame[9];
     uint8_t rxFrame[9];
+
+    SemaphoreHandle_t rxDoneSem;
 
     void BuildReadFrame();
 

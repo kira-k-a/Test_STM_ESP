@@ -17,14 +17,8 @@ void CANTask_RunOnce()
 {
     CO2Data data;
 
-    if(xQueueReceive(
-           g_canQueue,
-           &data,
-           pdMS_TO_TICKS(100))
-       == pdTRUE)
+    if(xQueueReceive(g_canQueue, &data, pdMS_TO_TICKS(100)) == pdTRUE)
     {
-        canProtocol.sendCO2(
-            data.ppm
-        );
+        canProtocol.sendCO2(data.ppm);
     }
 }

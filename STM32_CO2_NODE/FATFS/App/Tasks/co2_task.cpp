@@ -14,6 +14,8 @@ extern UART_HandleTypeDef huart1;
 
 static MHZ19C sensor(&huart1);
 
+MHZ19C* g_mhz19c = &sensor;
+
 void CO2Task_RunOnce()
 {
     CO2Data data;
